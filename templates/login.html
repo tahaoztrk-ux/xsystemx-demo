@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Oturum Aç · xSYSTEMx{% endblock %}
+{% block body %}
+<main class="login-wrap">
+  <section class="panel login-card">
+    <div class="brand"><span class="logo">X</span><span>xSYSTEMx</span>{% if demo %}<span class="demo-mark">DEMO</span>{% endif %}</div>
+    <h1>Oturum aç</h1>
+    {% if error %}<p class="status error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('auth.authenticate') }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Kullanıcı adı<input name="username" autocomplete="username" maxlength="100" required autofocus></label>
+      <label>Parola<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+      <button class="primary">Oturum Aç</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

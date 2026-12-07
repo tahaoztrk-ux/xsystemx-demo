@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} · xSYSTEMx{% endblock %}
+{% block theme %}theme-{{ screen }}{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='screen.js') }}"></script>{% endblock %}
+{% block body %}
+<a class="skip" href="#workspace">İçeriğe geç</a>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('index') }}"><span class="logo">X</span><span>xSYSTEMx</span>{% if demo %}<span class="demo-mark">DEMO</span>{% endif %}</a>
+    <nav aria-label="Ana ekranlar">
+      {% for key, (name, permission, color, icon) in screens.items() %}
+        {% if can(permission) %}
+        <a href="{{ url_for('screen', screen=key) }}" class="nav-{{ key }}" {% if screen == key %}aria-current="page"{% endif %}>
+          <svg class="icon" aria-hidden="true"><use href="#icon-{{ icon }}"/></svg>{{ name }}
+        </a>
+        {% endif %}
+      {% endfor %}
+    </nav>
+    <div class="account">
+      <span class="avatar" aria-hidden="true">{{ g.user.display_name[:1] }}</span>
+      <div class="account-name"><strong>{{ g.user.display_name }}</strong><small>{{ g.user.username }}</small></div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="icon-button" aria-label="Oturumu kapat" title="Oturumu kapat"><svg class="icon" aria-hidden="true"><use href="#icon-exit"/></svg></button>
+      </form>
+    </div>
+  </aside>
+  <main class="main" id="workspace" data-screen="{{ screen }}" data-permissions='{{ permissions|tojson }}'>
+    <header class="topbar"><span>xSYSTEMx{% if demo %} DEMO{% endif %}</span><span id="business-date"></span></header>
+    <div class="main-content">
+      <div class="page-header"><h1>{{ title }}</h1><div class="actions" id="page-actions">
+        {% if can('admin.users') and screen == 'ana-sayfa' %}<button type="button" id="manage-users">Kullanıcılar</button>{% endif %}
+        {% if screen in ('hizli-satis', 'urunler-ve-stok', 'kasa-ve-finans') %}<button type="button" class="excel" data-excel="export">Excel'e Aktar (.xlsx)</button>{% endif %}
+      </div></div>
+      <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+      <div id="screen-content"><p class="empty">Yükleniyor…</p></div>
+    </div>
+  </main>
+</div>
+<dialog id="detail" aria-labelledby="detail-title"><header><h2 id="detail-title"></h2><button type="button" id="close-detail" aria-label="Kapat">×</button></header><div id="detail-body"></div></dialog>
+<dialog id="notice" aria-labelledby="notice-title"><h2 id="notice-title">Bu özellik şu an kullanılmamaktadır.</h2><form method="dialog"><button autofocus>Kapat</button></form></dialog>
+{% endblock %}

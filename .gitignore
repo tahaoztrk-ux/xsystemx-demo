@@ -1,0 +1,10 @@
+.env
+cloudflared.exe
+deneme.baslangic
+supabase/
+.venv/
+static/product-images/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.bak
