@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: xsystemx-demo
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /giris
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: ERP_DB_DIALECT
+        value: postgres
+      - key: ERP_DEMO
+        value: "1"
+      - key: ERP_DEMO_LOCK
+        value: "0"
+      - key: ERP_TRIAL_DAYS
+        value: "0"
+      - key: ERP_COOKIE_SECURE
+        value: "1"
+      - key: SUPABASE_PROJECT_REF
+        value: vvpzxatbwlhdoosgiqua
+      - key: ERP_SECRET_KEY
+        sync: false
+      - key: SUPABASE_DB_PASSWORD
+        sync: false

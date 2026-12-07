@@ -2,11 +2,14 @@ import os
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-import pyodbc
 try:
     import psycopg
 except ImportError:
     psycopg = None
+try:
+    import pyodbc
+except ImportError:
+    pyodbc = None
 from dotenv import load_dotenv
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, url_for
 from flask.json.provider import DefaultJSONProvider
@@ -133,15 +136,16 @@ def create_app(config=None):
     def http_error(error):
         return error_response(HTTP_MESSAGES.get(error.code, 'İstek tamamlanamadı.'), error.code)
 
-    @app.errorhandler(pyodbc.Error)
-    def database_error(error):
-        state = str(error.args[0]) if error.args else ''
-        if state == '23000':
-            return error_response('Kayıt başka bir kayıtla çakışıyor veya veri kuralını ihlal ediyor.', 409)
-        if state in {'40001', 'HYT00', 'HYT01'} or '(1222)' in str(error):
-            return error_response('İşlem şu anda meşgul. Aynı işlem anahtarıyla tekrar deneyin.', 409)
-        app.logger.error('SQL Server işlemi başarısız. SQLSTATE=%s', state)
-        return error_response('Veritabanına erişilemedi. Bağlantıyı kontrol edin.', 503)
+    if pyodbc is not None:
+        @app.errorhandler(pyodbc.Error)
+        def database_error(error):
+            state = str(error.args[0]) if error.args else ''
+            if state == '23000':
+                return error_response('Kayıt başka bir kayıtla çakışıyor veya veri kuralını ihlal ediyor.', 409)
+            if state in {'40001', 'HYT00', 'HYT01'} or '(1222)' in str(error):
+                return error_response('İşlem şu anda meşgul. Aynı işlem anahtarıyla tekrar deneyin.', 409)
+            app.logger.error('SQL Server işlemi başarısız. SQLSTATE=%s', state)
+            return error_response('Veritabanına erişilemedi. Bağlantıyı kontrol edin.', 503)
 
     if psycopg is not None:
         @app.errorhandler(psycopg.Error)
@@ -173,4 +177,6 @@ def create_app(config=None):
 if __name__ == '__main__':
     from waitress import serve
     application = create_app()
-    serve(application, host=os.getenv('ERP_HOST', '127.0.0.1'), port=int(os.getenv('ERP_PORT', '5000')))
+    port = int(os.getenv('PORT') or os.getenv('ERP_PORT', '5000'))
+    host = os.getenv('ERP_HOST') or ('0.0.0.0' if os.getenv('PORT') else '127.0.0.1')
+    serve(application, host=host, port=port)

@@ -1,8 +1,6 @@
 import os
 from contextlib import contextmanager
 
-import pyodbc
-
 
 def connection_string(database=None):
     def value(item):
@@ -36,6 +34,7 @@ def connect(database=None, *, autocommit=False):
         connection = connect_postgres()
         connection.autocommit = autocommit
         return connection
+    import pyodbc
     return pyodbc.connect(connection_string(database), timeout=5, autocommit=autocommit)
 
 
