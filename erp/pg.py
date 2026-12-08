@@ -26,6 +26,8 @@ def translate(sql, parameters):
     text = re.sub(r'\bSYSUTCDATETIME\s*\(\s*\)', 'CURRENT_TIMESTAMP', text, flags=re.I)
     text = re.sub(r'\bNEWID\s*\(\s*\)', 'gen_random_uuid()::text', text, flags=re.I)
     text = re.sub(r'\bAS\s+bit\b', 'AS smallint', text, flags=re.I)
+    text = rewrite_charindex(text)
+    text = re.sub(r'\?\s+IS\s+NULL', 'CAST(? AS text) IS NULL', text, flags=re.I)
     text = re.sub(r"(?i)(?<![\w])N'", "'", text)
     text = text.replace('%', '%%').replace('?', '%s')
     return text, parameters
@@ -77,6 +79,32 @@ def rewrite_top(sql):
         pieces.append('SELECT ' + body)
         cursor = end
     return ''.join(pieces)
+
+
+def rewrite_charindex(sql):
+    pattern = re.compile(r'\bCHARINDEX\s*\(', re.I)
+    while True:
+        match = pattern.search(sql)
+        if not match:
+            return sql
+        open_paren = match.end() - 1
+        close_paren = _match_paren(sql, open_paren)
+        inner = sql[open_paren + 1:close_paren]
+        depth = 0
+        split_at = None
+        for index, char in enumerate(inner):
+            if char == '(':
+                depth += 1
+            elif char == ')':
+                depth -= 1
+            elif char == ',' and depth == 0:
+                split_at = index
+                break
+        if split_at is None:
+            return sql
+        needle = inner[:split_at].strip()
+        haystack = inner[split_at + 1:].strip()
+        sql = sql[:match.start()] + f'STRPOS({haystack}, {needle})' + sql[close_paren + 1:]
 
 
 def rewrite_output(sql):
